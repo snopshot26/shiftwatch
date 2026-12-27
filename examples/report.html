@@ -4,14 +4,14 @@
 <style>
 body{background:#0b1020;color:#f3f2ff;font:16px system-ui;margin:7vw auto;width:min(90%,940px)}
 h1{font-size:clamp(32px,6vw,64px);letter-spacing:-.05em;margin:.3em 0}
-p,thead{color:#b9c3df}strong,.ok{color:#61ebc0}.review{color:#ffb380}
+p,thead,small{color:#b9c3df}strong,.ok{color:#61ebc0}.review{color:#ffb380}
 div{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}
 th,td{text-align:left;padding:20px 12px;border-bottom:1px solid #313956;font-variant-numeric:tabular-nums}
 meter{width:8em;accent-color:#82aaff}td:last-child{font-weight:bold}
 </style><strong>SHIFTWATCH / DATA QUALITY</strong><h1>Feature drift</h1>
 <p>160 baseline rows &nbsp; / &nbsp; 160 current rows &nbsp; / &nbsp; review at 0.2</p>
-<div><table><thead><tr><th>Field</th><th>Metric</th><th>Distance</th><th>Missing gap</th><th>Status</th></tr></thead>
-<tbody><tr><th>latency_ms</th><td>KS</td><td><meter min="0" max="1" value="0.45625"></meter> 0.456</td><td><meter min="0" max="1" value="0.0"></meter> 0.000</td><td class="review">review</td></tr><tr><th>region</th><td>TV</td><td><meter min="0" max="1" value="0.025"></meter> 0.025</td><td><meter min="0" max="1" value="0.0"></meter> 0.000</td><td class="ok">ok</td></tr><tr><th>device</th><td>TV</td><td><meter min="0" max="1" value="0.35625"></meter> 0.356</td><td><meter min="0" max="1" value="0.0"></meter> 0.000</td><td class="review">review</td></tr><tr><th>channel</th><td>TV</td><td><meter min="0" max="1" value="0.05330188679245283"></meter> 0.053</td><td><meter min="0" max="1" value="0.3375"></meter> 0.338</td><td class="review">review</td></tr></tbody></table></div>
+<div><table><thead><tr><th>Field</th><th>Metric</th><th>Distance</th><th>Missing<br>Baseline → current</th><th>Missing gap</th><th>Status</th></tr></thead>
+<tbody><tr><th>latency_ms</th><td>KS</td><td><meter min="0" max="1" value="0.45625"></meter> 0.456</td><td>0.00% → 0.00%<br><small>unchanged</small></td><td><meter min="0" max="1" value="0.0"></meter> 0.000</td><td class="review">review</td></tr><tr><th>region</th><td>TV</td><td><meter min="0" max="1" value="0.025"></meter> 0.025</td><td>0.00% → 0.00%<br><small>unchanged</small></td><td><meter min="0" max="1" value="0.0"></meter> 0.000</td><td class="ok">ok</td></tr><tr><th>device</th><td>TV</td><td><meter min="0" max="1" value="0.35625"></meter> 0.356</td><td>0.00% → 0.00%<br><small>unchanged</small></td><td><meter min="0" max="1" value="0.0"></meter> 0.000</td><td class="review">review</td></tr><tr><th>channel</th><td>TV</td><td><meter min="0" max="1" value="0.05330188679245283"></meter> 0.053</td><td>0.00% → 33.75%<br><small>increased</small></td><td><meter min="0" max="1" value="0.3375"></meter> 0.338</td><td class="review">review</td></tr></tbody></table></div>
 <p>KS compares cumulative numeric distributions. TV compares category shares.
 The missing gap is the absolute change in the fraction of empty values.
 A missing sample always needs review.</p></html>

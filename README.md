@@ -22,7 +22,7 @@ Open `report.html` in a browser. The command intentionally returns **1** for thi
 | device | 0.356 TV | 0.000 | Review the device mix |
 | channel | 0.053 TV | 0.338 | Investigate missing values |
 
-The most interesting row is **channel**. Among populated values the category shares barely moved. Looking only at those values would hide the loss of about a third of the observations.
+For **channel**, the category shares among populated values barely moved. The HTML report shows that missing values increased from 0.00% to 33.75% (54 of 160 current rows). That increase alone triggers review.
 
 ## How to interpret the scores
 
@@ -35,6 +35,8 @@ All three metrics range from 0 to 1. A distance or missing-share gap at or above
 ## Use in a pipeline
 
 Both CSVs need the same unique headers in any order. Numeric fields must contain finite numbers or blanks. Files are read into memory. Reports include column names and aggregate scores, with no raw cell values.
+
+In the JSON printed to stdout, each entry in `features` includes `baseline_missing_rate` and `current_missing_rate` as fractions of the rows in each file. `missing_direction` is `increased`, `decreased` or `unchanged`. The absolute difference, `missing_gap`, triggers review in either direction. If both snapshots contain only blanks for a field, its rates are both 1 and its gap is 0. Its distance is `null` and its status is still `review`.
 
 | Exit | Meaning |
 | --- | --- |

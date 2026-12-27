@@ -20,6 +20,34 @@ class DriftTests(unittest.TestCase):
             (0, 0.5, "review"),
         )
         self.assertIsNone(distance([], ["1"], True))
+        self.assertEqual(result["missing_direction"], "decreased")
+
+    def test_missing_rates_use_each_snapshot_size(self):
+        base = {"x": ["", "a", "a"]}
+        current = {"x": ["", "", "", "", "a", "a"]}
+        row = compare(base, current, [], 1 / 3)["features"][0]
+        self.assertEqual(row["baseline_missing_rate"], 1 / 3)
+        self.assertEqual(row["current_missing_rate"], 2 / 3)
+        self.assertEqual(row["missing_direction"], "increased")
+        self.assertEqual(row["missing_gap"], 1 / 3)
+        self.assertEqual(row["status"], "review")
+
+    def test_no_sample(self):
+        for old, new, direction, rates in (
+            (["1"], [""], "increased", "0.00% → 100.00%"),
+            ([""], ["1"], "decreased", "100.00% → 0.00%"),
+            ([""], ["", ""], "unchanged", "100.00% → 100.00%"),
+        ):
+            with self.subTest(direction=direction):
+                report = compare({"x": old}, {"x": new}, ["x"], 1)
+                row = report["features"][0]
+                self.assertIsNone(row["distance"])
+                self.assertEqual(row["status"], "review")
+                self.assertEqual(row["missing_direction"], direction)
+                output = render(report)
+                self.assertIn("No sample", output)
+                self.assertIn(direction, output)
+                self.assertIn(rates, output)
 
     def test_bad_inputs(self):
         for x in ("NaN", "inf", "oops"):

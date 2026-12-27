@@ -61,13 +61,21 @@ def compare(base, current, numeric, threshold):
     for key, old in base.items():
         new = current[key]
         a, b = [x for x in old if x], [x for x in new if x]
-        gap = abs(len(a) * len(new) - len(b) * len(old)) / (len(old) * len(new))
+        # Compare proportions before rounding so threshold ties stay exact.
+        change = len(a) * len(new) - len(b) * len(old)
+        gap = abs(change) / (len(old) * len(new))
+        direction = "unchanged"
+        if change:
+            direction = "increased" if change > 0 else "decreased"
         score = distance(a, b, key in numeric)
         results.append(
             dict(
                 column=key,
                 metric="KS" if key in numeric else "TV",
                 distance=score,
+                baseline_missing_rate=(len(old) - len(a)) / len(old),
+                current_missing_rate=(len(new) - len(b)) / len(new),
+                missing_direction=direction,
                 missing_gap=gap,
                 status=(
                     "review" if score is None or max(score, gap) >= threshold else "ok"
@@ -89,8 +97,11 @@ def render(report):
         return f'<meter min="0" max="1" value="{x}"></meter> {x:.3f}'
 
     rows = "".join(
-        f'<tr><th>{html.escape(r["column"])}</th><td>{r["metric"]}</td>'
-        f'<td>{cell(r["distance"])}</td><td>{cell(r["missing_gap"])}</td>'
+        f"<tr><th>{html.escape(r['column'])}</th><td>{r['metric']}</td>"
+        f"<td>{cell(r['distance'])}</td>"
+        f"<td>{r['baseline_missing_rate']:.2%} → {r['current_missing_rate']:.2%}"
+        f"<br><small>{r['missing_direction']}</small></td>"
+        f"<td>{cell(r['missing_gap'])}</td>"
         f'<td class="{r["status"]}">{r["status"]}</td></tr>'
         for r in report["features"]
     )
@@ -100,13 +111,13 @@ def render(report):
 <style>
 body{{background:#0b1020;color:#f3f2ff;font:16px system-ui;margin:7vw auto;width:min(90%,940px)}}
 h1{{font-size:clamp(32px,6vw,64px);letter-spacing:-.05em;margin:.3em 0}}
-p,thead{{color:#b9c3df}}strong,.ok{{color:#61ebc0}}.review{{color:#ffb380}}
+p,thead,small{{color:#b9c3df}}strong,.ok{{color:#61ebc0}}.review{{color:#ffb380}}
 div{{overflow:auto}}table{{border-collapse:collapse;width:100%;white-space:nowrap}}
 th,td{{text-align:left;padding:20px 12px;border-bottom:1px solid #313956;font-variant-numeric:tabular-nums}}
 meter{{width:8em;accent-color:#82aaff}}td:last-child{{font-weight:bold}}
 </style><strong>SHIFTWATCH / DATA QUALITY</strong><h1>Feature drift</h1>
-<p>{report['baseline']} baseline rows &nbsp; / &nbsp; {report['current']} current rows &nbsp; / &nbsp; review at {report['threshold']}</p>
-<div><table><thead><tr><th>Field</th><th>Metric</th><th>Distance</th><th>Missing gap</th><th>Status</th></tr></thead>
+<p>{report["baseline"]} baseline rows &nbsp; / &nbsp; {report["current"]} current rows &nbsp; / &nbsp; review at {report["threshold"]}</p>
+<div><table><thead><tr><th>Field</th><th>Metric</th><th>Distance</th><th>Missing<br>Baseline → current</th><th>Missing gap</th><th>Status</th></tr></thead>
 <tbody>{rows}</tbody></table></div>
 <p>KS compares cumulative numeric distributions. TV compares category shares.
 The missing gap is the absolute change in the fraction of empty values.
