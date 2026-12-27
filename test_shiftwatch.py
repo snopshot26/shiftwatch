@@ -1,8 +1,9 @@
 import io
 import tempfile
 import unittest
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 from shiftwatch import distance, compare, main, read, render
 
 
@@ -85,6 +86,40 @@ class DriftTests(unittest.TestCase):
         output = render(compare(obj, obj, [], 0.1))
         self.assertNotIn("<script>", output)
         self.assertNotIn("sensitive", output)
+
+    def test_report_rejects_input_aliases(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base, current = Path(tmp) / "base.csv", Path(tmp) / "current.csv"
+            base.write_bytes(b"x\na\n")
+            current.write_bytes(b"x\nb\n")
+            alias = Path(tmp) / "report.html"
+            for source in (base, current):
+                for link in (alias.hardlink_to, alias.symlink_to):
+                    with self.subTest(source=source, link=link.__name__):
+                        link(source)
+                        args = [str(base), str(current), "--html", str(alias)]
+                        with redirect_stderr(io.StringIO()) as err:
+                            self.assertEqual(main(args), 2)
+                        self.assertIn("Report path must differ", err.getvalue())
+                        self.assertTrue(alias.samefile(source))
+                        self.assertEqual(base.read_bytes(), b"x\na\n")
+                        self.assertEqual(current.read_bytes(), b"x\nb\n")
+                        alias.unlink()
+
+    def test_atomic_report_replacement(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            report = Path(tmp) / "report.html"
+            report.write_bytes(b"previous")
+            source = "examples/reference.csv"
+            args = [source, source, "--html", str(report)]
+            with patch.object(Path, "replace", side_effect=OSError("failed")):
+                with redirect_stderr(io.StringIO()):
+                    self.assertEqual(main(args), 2)
+            self.assertEqual(report.read_bytes(), b"previous")
+            self.assertEqual(list(Path(tmp).iterdir()), [report])
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(main(args), 0)
+            self.assertTrue(report.read_bytes().startswith(b"<!doctype html>"))
 
     def test_demo(self):
         result = compare(

@@ -9,6 +9,7 @@ import sys
 from collections import Counter
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 
 def read(path):
@@ -134,6 +135,32 @@ The missing gap is the absolute change in the fraction of empty values.
 A missing sample always needs review.</p></html>"""
 
 
+def write_report(path, report, inputs):
+    # Follow report symlinks, then check file identity for hard links too.
+    try:
+        path = path.resolve()
+    except RuntimeError as exc:  # Symlink loop on Python < 3.13
+        raise ValueError("Cannot resolve report path") from exc
+    if path.is_symlink():
+        raise ValueError("Cannot resolve report path")
+    if path.exists():
+        if any(path.samefile(source) for source in inputs):
+            raise ValueError("Report path must differ from input files")
+        if not path.is_file():
+            raise ValueError("Expected a regular report file")
+
+    stream = NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=path.parent, delete=False
+    )
+    temporary = Path(stream.name)
+    try:
+        with stream:
+            stream.write(render(report))
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("baseline", type=Path)
@@ -147,9 +174,7 @@ def main(argv=None):
             read(args.baseline), read(args.current), args.numeric, args.threshold
         )
         if args.html:
-            if args.html.resolve() in (args.baseline.resolve(), args.current.resolve()):
-                raise ValueError("Report path must differ from input files")
-            args.html.write_text(render(result), encoding="utf-8")
+            write_report(args.html, result, (args.baseline, args.current))
         print(json.dumps(result, indent=2))
         return int(any(row["status"] == "review" for row in result["features"]))
     except (OSError, csv.Error, ValueError) as exc:
