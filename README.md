@@ -1,4 +1,4 @@
-![Shiftwatch compares baseline and current feature distributions.](docs/cover.svg)
+![Shiftwatch compares baseline and current feature distributions.](docs/cover.png)
 
 # Shiftwatch
 
