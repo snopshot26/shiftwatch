@@ -4,9 +4,10 @@ import argparse
 import csv
 import html
 import json
-import math
+import re
 import sys
 from collections import Counter
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 
@@ -33,10 +34,19 @@ def distance(left, right, numeric):
     def counts(values):
         if not numeric:
             return Counter(values)
-        numbers = list(map(float, values))
-        if not all(map(math.isfinite, numbers)):
-            raise ValueError("Non-finite number")
-        return Counter(numbers)
+        numbers = Counter()
+        for value in values:
+            # Decimal silently removes underscores even outside digit groups.
+            if isinstance(value, str) and re.search(r"(?<!\d)_|_(?!\d)", value):
+                raise ValueError("Invalid number")
+            try:
+                number = Decimal(value)
+            except InvalidOperation as exc:
+                raise ValueError("Invalid number") from exc
+            if not number.is_finite():
+                raise ValueError("Non-finite number")
+            numbers[number] += 1
+        return numbers
 
     a, b = counts(left), counts(right)
     if not a or not b:

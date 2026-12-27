@@ -1,13 +1,31 @@
+import io
 import tempfile
 import unittest
+from contextlib import redirect_stderr
 from pathlib import Path
-from shiftwatch import distance, compare, read, render
+from shiftwatch import distance, compare, main, read, render
 
 
 class DriftTests(unittest.TestCase):
     def test_ties(self):
         self.assertEqual(distance(["1", "1", "3"], ["1", "2", "3"], True), 1 / 3)
         self.assertEqual(distance(["1", "2"], ["1.0", "2.0"] * 2, True), 0)
+
+    def test_numeric_precision(self):
+        for left, right in (
+            ("9007199254740992", "9007199254740993"),
+            ("1", "1.000000000000000000000000000001"),
+            ("1e-400", "2e-400"),
+        ):
+            with self.subTest(left=left, right=right):
+                self.assertEqual(distance([left], [right], True), 1)
+
+    def test_invalid_numeric_cli(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "data.csv"
+            path.write_text("x\noops\n")
+            with redirect_stderr(io.StringIO()):
+                self.assertEqual(main([str(path), str(path), "--numeric", "x"]), 2)
 
     def test_category_change(self):
         self.assertEqual(distance(["x", "y"], ["x", "z"], False), 0.5)
@@ -50,7 +68,7 @@ class DriftTests(unittest.TestCase):
                 self.assertIn(rates, output)
 
     def test_bad_inputs(self):
-        for x in ("NaN", "inf", "oops"):
+        for x in ("NaN", "inf", "oops", "1__2"):
             with self.assertRaises(ValueError):
                 distance([x], ["2"], True)
         with self.assertRaises(ValueError):
